@@ -241,17 +241,23 @@ jobs:
       - name: Fetch bun-webkit (Windows)
         shell: bash
         run: ./scripts/fetch-bun-webkit.sh
+      # Newer MSVC STL headers require Clang 22; Swift 6.4.2 ships Clang 21.
+      # Allow the mismatch for C/C++ builds; drop once Swift ships Clang 22+.
       - name: Build (Windows)
         shell: pwsh
         run: |
           swift build --build-tests -v `
             -Xcc "-I$env:VCPKG_BASE\include" `
+            -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH `
+            -Xcxx -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH `
             -Xlinker "/LIBPATH:$env:VCPKG_BASE\lib"
       - name: Test (Windows)
         shell: pwsh
         run: |
           swift test -v --skip-build --no-parallel `
             -Xcc "-I$env:VCPKG_BASE\include" `
+            -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH `
+            -Xcxx -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH `
             -Xlinker "/LIBPATH:$env:VCPKG_BASE\lib"
       - name: JSC smoke (Windows)
         shell: pwsh
