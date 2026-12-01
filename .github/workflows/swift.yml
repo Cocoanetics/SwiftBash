@@ -206,7 +206,7 @@ jobs:
         # zlib alias: SwiftPorts' CZlib modulemap declares `link "z"`
         # (mirroring libarchive's `linkedLibrary("z")`), which lld-link
         # translates to `z.lib`. vcpkg's `x64-windows-static-md` triplet
-        # ships zlib as `zs.lib`; older triplets / releases shipped
+        # ships zlib as `libzs.lib` or `zs.lib`; older releases shipped
         # `zlib.lib`. Either way we copy the chosen artifact to `z.lib`
         # so lld-link resolves cleanly. This mirrors the alias step in
         # the upstream SwiftPorts workflow.
@@ -217,7 +217,7 @@ jobs:
           Write-Host "vcpkg .lib inventory under $base (recursive):"
           Get-ChildItem "$base" -Recurse -Filter "*.lib" -ErrorAction SilentlyContinue |
             ForEach-Object { Write-Host "  $($_.FullName)" }
-          $candidates = @("zs.lib", "zlib.lib", "libzlib.lib", "libz.lib", "z.lib")
+          $candidates = @("zs.lib", "libzs.lib", "zlib.lib", "libzlib.lib", "libz.lib", "z.lib")
           $zlibLib = $null
           foreach ($name in $candidates) {
             $p = Join-Path "$base\lib" $name
