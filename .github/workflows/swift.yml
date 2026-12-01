@@ -176,7 +176,10 @@ jobs:
     # platforms. Tests that don't map to Windows (POSIX execute bit,
     # `bash FILE` with non-quoted host paths, etc.) carry their own
     # `#if !os(Windows)` gates at the source level.
-    runs-on: windows-latest
+    # windows-latest uses VS 2026, whose STL requires Clang >= 22;
+    # Swift 6.4.2 ships Clang 21. Stay on VS 2022 until Swift ships
+    # Clang >= 22, then return to windows-latest.
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -195,7 +198,7 @@ jobs:
             throw "Expected Swift 6.4"
           }
       - name: Install C dependencies (vcpkg)
-        # vcpkg is preinstalled on windows-latest at C:\vcpkg.
+        # vcpkg is preinstalled on windows-2022 at C:\vcpkg.
         # x64-windows-static-md gives us .lib files linked against
         # the dynamic UCRT, which matches Swift's default link mode.
         # SwiftPorts' Bzip2Kit / XzKit / ZstdKit / Lz4Kit C shims
@@ -234,7 +237,7 @@ jobs:
       # Bun's prebuilt JavaScriptCore (oven-sh/WebKit autobuild —
       # the Windows MSVC variant ships .lib files directly). Same
       # role as the Linux fetch step. The script is bash; Git Bash
-      # is preinstalled on windows-latest.
+      # is preinstalled on windows-2022.
       - name: Fetch bun-webkit (Windows)
         shell: bash
         run: ./scripts/fetch-bun-webkit.sh
