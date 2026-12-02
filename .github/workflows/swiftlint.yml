@@ -5,14 +5,45 @@ on:
     paths:
       - '.github/workflows/swiftlint.yml'
       - '.swiftlint.yml'
+      - '.swiftlint-version'
       - '**/*.swift'
   push:
     branches: [main]
 
 jobs:
   lint:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: brew install swiftlint
+      - name: Install SwiftLint
+        run: |
+          version="$(cat .swiftlint-version)"
+          # Published SHA-256 for 0.65.1/swiftlint_linux_amd64.zip.
+          sha256="caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d"
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/${version}/swiftlint_linux_amd64.zip"
+          printf '%s  %s\n' "$sha256" "$RUNNER_TEMP/swiftlint.zip" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/swiftlint"
+          unzip -oq "$RUNNER_TEMP/swiftlint.zip" swiftlint-static -d "$RUNNER_TEMP/swiftlint"
+          mv "$RUNNER_TEMP/swiftlint/swiftlint-static" "$RUNNER_TEMP/swiftlint/swiftlint"
+          chmod +x "$RUNNER_TEMP/swiftlint/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+          # Without SourceKit, SwiftLint assumes Swift 5 and skips newer rules.
+          swift_version="$(sed -n 's/^\/\/ swift-tools-version:[[:space:]]*//p' Package.swift)"
+          test -n "$swift_version"
+          echo "SWIFTLINT_SWIFT_VERSION=$swift_version" >> "$GITHUB_ENV"
+      - name: Verify SwiftLint version
+        run: |
+          swiftlint --version
+          test "$(swiftlint --version)" = "$(cat .swiftlint-version)"
+      - name: Report Linux rule support
+        # The static binary lacks SourceKit. In 0.65.1 only statement_position
+        # among our enabled rules needs it; report any such omissions explicitly.
+        run: |
+          swiftlint rules --enabled | awk -F '|' '
+            $5 ~ /yes/ && $8 ~ /yes/ {
+              gsub(/ /, "", $2)
+              print "::warning::" $2 " requires SourceKit and is unavailable in static Linux SwiftLint."
+            }
+          '
       - run: swiftlint lint --strict
